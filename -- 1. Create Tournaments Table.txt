@@ -1,0 +1,36 @@
+-- 1. Create Tournaments Table
+CREATE TABLE tournaments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR NOT NULL,
+    format VARCHAR NOT NULL,
+    status VARCHAR DEFAULT 'upcoming',
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 2. Create Teams Table
+CREATE TABLE teams (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tournament_id UUID REFERENCES tournaments(id) ON DELETE CASCADE,
+    name VARCHAR NOT NULL,
+    logo_url TEXT,
+    entry_order INT NOT NULL
+);
+
+-- 3. Create Matches Table
+CREATE TABLE matches (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tournament_id UUID REFERENCES tournaments(id) ON DELETE CASCADE,
+    match_number INT NOT NULL,
+    status VARCHAR DEFAULT 'pending'
+);
+
+-- 4. Create Match Entries Table (The Core Engine)
+CREATE TABLE match_entries (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    match_id UUID REFERENCES matches(id) ON DELETE CASCADE,
+    team_id UUID REFERENCES teams(id) ON DELETE CASCADE,
+    kills INT DEFAULT 0,
+    placement_points INT DEFAULT 0,
+    placement_rank INT,
+    total_points INT DEFAULT 0
+);
