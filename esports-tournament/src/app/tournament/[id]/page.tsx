@@ -186,8 +186,7 @@ export default function TournamentDashboard() {
         const s = draftScores[teamId]
         return supabase.from('match_entries').update({
           kills: s.kills,
-          placement_points: s.placement,
-          total_points: s.kills + s.placement
+          placement_points: s.placement
         }).eq('id', s.entry_id)
       })
       await Promise.all(updatePromises)
@@ -233,18 +232,8 @@ export default function TournamentDashboard() {
   const addNewMatch = async () => {
     setIsAddingMatch(true)
     try {
-      const newMatchNumber = matches.length + 1
-      const { data: newMatch, error: matchError } = await supabase.from('matches').insert({
-        tournament_id: id, match_number: newMatchNumber, map_name: "Bermuda" 
-      }).select().single()
-      
-      if (matchError) throw matchError
-
-      const newEntries = teams.map(team => ({
-        match_id: newMatch.id, team_id: team.id, kills: 0, placement_points: 0, total_points: 0, is_rush_active: false, is_booyah: false
-      }))
-      const { error: entriesError } = await supabase.from('match_entries').insert(newEntries)
-      if (entriesError) throw entriesError
+      const { error } = await supabase.rpc('add_match', { p_tournament_id: id })
+      if (error) throw error
 
       const updatedMatches = await fetchData()
       if (updatedMatches) {

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import TableCredits from '@/components/TableCredits'
 
 export default function CreateTournament() {
   const router = useRouter()
@@ -53,45 +54,20 @@ export default function CreateTournament() {
         return
       }
 
-      const { data: tourney, error: tourneyError } = await supabase
-        .from('tournaments')
-        .insert({ 
-          name: tournamentName, 
-          organizer_name: organizerName,
-          format: 'champions_rush', 
-          status: 'upcoming',
-          user_id: session.user.id // <-- YE LINE ADD HUI HAI! (Tournament ab aapke naam par save hoga)
-        })
-        .select()
-        .single()
-      if (tourneyError) throw tourneyError
-
-      const teamsData = teams.map((name, i) => ({ tournament_id: tourney.id, name, entry_order: i + 1 }))
-      const { data: insertedTeams, error: teamsError } = await supabase.from('teams').insert(teamsData).select()
-      if (teamsError) throw teamsError
-
-      const matchesData = Array.from({ length: 10 }).map((_, i) => ({ tournament_id: tourney.id, match_number: i + 1 }))
-      const { data: insertedMatches, error: matchesError } = await supabase.from('matches').insert(matchesData).select()
-      if (matchesError) throw matchesError
-
-      const entries = []
-      if (insertedMatches && insertedTeams) {
-        for (const match of insertedMatches) {
-          for (const team of insertedTeams) {
-            entries.push({
-              match_id: match.id,
-              team_id: team.id,
-              points_before_match: 0,
-              is_rush_active: false,
-              is_booyah: false
-            })
-          }
+      // One database call: uses 1 table credit and creates everything, or nothing
+      const { data: tournamentId, error } = await supabase.rpc('create_tournament', {
+        p_name: tournamentName,
+        p_organizer: organizerName,
+        p_teams: teams
+      })
+      if (error) {
+        if (error.message.includes('NO_TABLE_CREDITS')) {
+          throw new Error('You have no points table credits left. Buy more with InParKens.')
         }
+        throw error
       }
-      const { error: entriesError } = await supabase.from('match_entries').insert(entries)
-      if (entriesError) throw entriesError
 
-      router.push(`/tournament/${tourney.id}`)
+      router.push(`/tournament/${tournamentId}`)
     } catch (err: any) {
       alert("Error: " + err.message)
       setLoading(false)
@@ -118,6 +94,7 @@ export default function CreateTournament() {
               <div>
                 <h2 className="text-2xl font-bold text-orange-500 mb-1">Tournament Details</h2>
                 <p className="text-gray-400 text-sm">Enter the basic details of your tournament.</p>
+                <TableCredits />
               </div>
 
               <div className="space-y-6">
@@ -204,7 +181,8 @@ export default function CreateTournament() {
           </div>
         </div>
 
-        <div className="flex gap-4 justify-end">
+        <div className="flex gap-4 justify-end items-center">
+          <TableCredits />
           <button onClick={() => setStep(1)} disabled={loading} className="px-8 py-3 bg-transparent border border-gray-600 rounded-lg hover:bg-gray-800 transition-colors">← Edit Details</button>
           <button onClick={startChampionsRush} disabled={loading} className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg transition-colors disabled:opacity-50">
             {loading ? "Saving to Database..." : "Confirm & Create Tournament"}

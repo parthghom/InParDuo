@@ -50,7 +50,7 @@ export default function PublicTournamentView() {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'match_entries' },
+        { event: '*', schema: 'public', table: 'match_entries', filter: `tournament_id=eq.${id}` },
         () => refetchAndFlash()
       )
       .subscribe()

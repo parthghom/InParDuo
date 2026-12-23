@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useState, useEffect, useRef } from 'react'
-import { LayoutDashboard, PlusSquare, Settings, Menu, LogOut, UserCircle } from 'lucide-react'
+import { LayoutDashboard, PlusSquare, Settings, Menu, LogOut, UserCircle, Coins } from 'lucide-react'
 
 export default function Sidebar({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (v: boolean) => void }) {
   const pathname = usePathname()
@@ -52,6 +52,7 @@ export default function Sidebar({ isOpen, setIsOpen }: { isOpen: boolean, setIsO
   const navItems = [
     { name: 'Manage Points Table', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Create Points Table', href: '/create-tournament', icon: PlusSquare },
+    { name: 'InParKens Shop', href: '/shop', icon: Coins },
   ]
 
   return (
